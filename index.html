@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bowerbird: Evolving and Internalizing Behavioral Strategies for Long-Horizon Visual Coding</title>
+<meta name="description" content="Bowerbird combines step-level evaluation, feedback-guided strategy evolution, and strategy internalization to train multimodal agents for long-horizon visual coding.">
+<meta property="og:title" content="Bowerbird: Evolving and Internalizing Behavioral Strategies for Long-Horizon Visual Coding">
+<meta property="og:description" content="Step-level evaluation, strategy evolution, and strategy internalization for multimodal agents that build websites from designs.">
+<meta property="og:image" content="images/teaser.png">
+<link rel="icon" type="image/svg+xml" href="static/images/bird.svg">
+<link rel="stylesheet" href="static/css/style.css">
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <img class="logo" src="static/images/logo.png" alt="Ant Group and Inclusion AI">
+    <ul>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#pilot">Findings</a></li>
+      <li><a href="#method">Method</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#analysis">Analysis</a></li>
+      <li><a href="#citation">BibTeX</a></li>
+    </ul>
+  </div>
+  <div class="progress" id="progress"></div>
+</nav>
+
+<header class="hero">
+  <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
+  <div class="wrap">
+    <img class="mascot" src="static/images/bird.svg" alt="Bowerbird mascot">
+    <h1 class="title"><span class="name">Bowerbird</span>: Evolving and Internalizing Behavioral Strategies for Long-Horizon Visual Coding</h1>
+    <p class="authors">
+      <span>Hai-Long Sun<sup>1,*</sup></span> <span>Chenglei Wang<sup>1,*</sup></span> <span>Jingdong Chen<sup>1,†</sup></span> <span>Han Peng<sup>1,†</sup></span>
+    </p>
+    <p class="affil"><sup>1</sup>Ant Group</p>
+    <p class="emails">{yimo.shl, chenglei.wcl, jingdongchen.cjd, penghan.peng}@antgroup.com</p>
+    <p class="notes"><sup>*</sup> Equal contribution &nbsp;&nbsp; <sup>†</sup> Corresponding authors</p>
+    <div class="buttons">
+      <!-- Replace the placeholder with the paper link once it is public. -->
+      <span class="btn soon" title="Coming soon">
+        <svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6V2zm8 1.5V8h4.5L14 3.5zM8.5 12h9v1.5h-9V12zm0 3.5h9V17h-9v-1.5z"/></svg>Paper (Coming Soon)</span>
+      <a class="btn" href="#citation">
+        <svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5V3zm2 2v14h10V7h-2V5H7zm2 4h6v1.5H9V9zm0 3h6v1.5H9V12zm0 3h4v1.5H9V15z"/></svg>BibTeX</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="stats reveal">
+    <div class="stat"><div class="num" data-count="78.2" data-dec="1">78.2</div><div class="lab">overall score on visual coding</div><div class="sub">base model 57.7</div></div>
+    <div class="stat"><div class="num" data-count="18.8" data-dec="1" data-pre="+" data-post="%">+18.8%</div><div class="lab">over outcome-based training</div><div class="sub">65.8 → 78.2</div></div>
+    <div class="stat"><div class="num" data-count="31.8" data-dec="1" data-pre="−" data-post="%">−31.8%</div><div class="lab">generated tokens</div><div class="sub">119.4K → 81.4K</div></div>
+    <div class="stat"><div class="num" data-count="32.2" data-dec="1" data-pre="−" data-post="%">−32.2%</div><div class="lab">interaction turns</div><div class="sub">107.6 → 72.9</div></div>
+  </div>
+
+<section id="overview">
+  <figure class="frame reveal">
+    <img src="images/teaser.png" alt="Step-level rewards within a successful trajectory, continuations with and without the evolved playbook, and contact-sheet use before and after training">
+    <figcaption><b class="lab">Figure 1</b><b class="ttl">From step-level feedback to autonomous strategy use.</b>
+    Step-level rewards distinguish useful and wasteful actions within successful trajectories (top left).
+    The evolved playbook guides more effective execution from the same state (right).
+    Training boosts unguided strategy use at inference (bottom left).</figcaption>
+  </figure>
+
+  <div class="abstract reveal" id="abstract">
+    <p class="kicker">Abstract</p>
+    <div class="tldr"><b>TL;DR</b>&ensp;Bowerbird scores each step of a multimodal coding agent, evolves a playbook of strategies from these scores, and trains the agent to use them without the playbook. It improves the overall score over outcome-based training by <b>12.4 points (18.8%)</b> while using <b>31.8% fewer tokens</b> and <b>32.2% fewer turns</b>.</div>
+    <p>Multimodal agents can now develop websites from reference screenshots through long-horizon workflows of perception, coding, and verification.
+    Existing methods typically train agents through supervised fine-tuning (SFT) on trajectories selected by final task outcomes, or reinforcement learning (RL) with trajectory-level rewards.
+    However, even successful trajectories can contain redundant actions, regressions, or inadequate verification. Outcome-level supervision provides limited feedback on which intermediate steps to reinforce and which to correct.
+    In this paper, we propose Bowerbird, a framework that combines step-level evaluation, feedback-guided strategy evolution, and strategy internalization.
+    Specifically, step-level evaluation provides dense progress feedback by rewarding newly passed functional and visual checks, penalizing regressions, and accounting for turn and token costs.
+    Using this feedback, strategy evolution develops a self-evolving behavioral playbook without updating model parameters, retaining only revisions that improve validation performance.
+    Strategy internalization supplies the evolved playbook as privileged input during SFT, followed by RL with dense step rewards and no playbook. At inference, the agent requires no additional strategy guidance.
+    Across challenging visual coding tasks, Bowerbird improves the overall score over outcome-based training by 18.8%, while reducing token usage and interaction turns by 31.8% and 32.2%, respectively.
+    It also achieves state-of-the-art results among models below 500B parameters and even matches closed-source models.</p>
+  </div>
+</section>
+
+<section id="contributions">
+  <p class="kicker">Contributions</p>
+  <h2>What Bowerbird Contributes</h2>
+  <div class="cards">
+    <div class="card reveal"><h3><span class="no">1</span>Limited spontaneous strategy adoption</h3>
+      <p>The base model can exhibit useful development behaviors but rarely adopts them on its own: it organizes image assets into a labeled contact sheet before coding in only 1.1% of its trajectories and inspects the rendered page after its last edit in only 10.6%.</p></div>
+    <div class="card reveal"><h3><span class="no">2</span>Stage-aware step-level evaluation</h3>
+      <p>Action-level credit from information value during perception, code progress during coding, and changes in passed checks during verification, minus turn and token costs.</p></div>
+    <div class="card reveal"><h3><span class="no">3</span>Strategy evolution and internalization</h3>
+      <p>A self-evolving behavioral playbook keeps only revisions that improve validation performance; SFT and RL then teach the agent to apply the strategies without the playbook at inference.</p></div>
+    <div class="card reveal"><h3><span class="no">4</span>Better and cheaper visual coding</h3>
+      <p>Bowerbird outperforms all evaluated open-source models below 500B total parameters and selected closed-source models, while remaining competitive on general multimodal benchmarks.</p></div>
+  </div>
+</section>
+
+<section id="pilot">
+  <p class="kicker">Pilot study</p>
+  <h2>A Closer Look at Outcome Supervision</h2>
+  <p class="lead">We study visual coding, where agents repeatedly write, run, and revise websites from design screenshots, assets, and functional requirements, and replay the edit logs of a frontier model to compare successful and failed attempts.</p>
+  <figure class="frame reveal">
+    <img src="images/decoupling.png" alt="Execution efficiency of successful and failed trajectories on static, interactive, and full-stack tasks" style="width:min(100%, 820px)">
+    <figcaption><b class="lab">Figure 2</b><b class="ttl">Final outcomes and execution efficiency can diverge.</b>
+    Execution efficiency distinguishes successful from failed trajectories on static webpages (AUC = 0.84), but barely on full-stack websites (AUC = 0.55).
+    Outcome filtering therefore retains inefficient successes and discards efficient failures.</figcaption>
+  </figure>
+  <div class="findings">
+    <div class="finding reveal"><div class="tag">Finding 1</div>
+      <div class="claim">Successful delivery does not imply efficient execution, especially on long-horizon tasks.</div>
+      <div class="metric">0.84 → 0.55<small>AUC of execution efficiency, static → full-stack</small></div>
+      <p>62.8% of successful full-stack trajectories contain edits that break previously passed checks.</p></div>
+    <div class="finding reveal"><div class="tag">Finding 2</div>
+      <div class="claim">The right action at the wrong time is still wrong.</div>
+      <div class="metric">31.6%<small>of whole-file rewrites during verification break passed checks</small></div>
+      <p>Whole-file rewrites have a positive mean step reward during coding but a negative one during verification.</p></div>
+    <div class="finding reveal"><div class="tag">Finding 3</div>
+      <div class="claim">Models can execute effective strategies but seldom use them autonomously.</div>
+      <div class="metric">4.8% → 63.9%<small>trajectories using both strategies, without → with instructions</small></div>
+      <p>Reviewing assets in contact sheets and cropping missing assets occur in only 3.8% and 1.6% of successful trajectories.</p></div>
+  </div>
+</section>
+
+<section id="method">
+  <p class="kicker">Method</p>
+  <h2>The Bowerbird Framework</h2>
+  <figure class="frame reveal">
+    <img src="images/framework.png" alt="Overview of the Bowerbird framework">
+    <figcaption><b class="lab">Figure 3</b><b class="ttl">Overview of Bowerbird.</b>
+    Stage-aware step-level evaluation estimates action contributions and execution costs.
+    Rule revisions from contrasting trajectory segments are validated on complete tasks to build a behavioral playbook.
+    The playbook guides trajectory generation and SFT and is removed during RL, where step rewards refine strategy use.</figcaption>
+  </figure>
+  <div class="pipeline">
+    <div class="stage reveal"><div class="idx">Stage 1</div><h3>Step-level evaluation</h3>
+      <p>Assigns action-level credit based on information value during perception, code progress during coding, and changes in passed checks during verification, while accounting for turn and token costs.</p></div>
+    <div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>
+    <div class="stage reveal"><div class="idx">Stage 2</div><h3>Strategy evolution</h3>
+      <p>Starting from an empty playbook, iteratively refines strategies from contrasting trajectory segments and retains only revisions that improve validation performance, without updating model parameters.</p></div>
+    <div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>
+    <div class="stage reveal"><div class="idx">Stage 3</div><h3>Strategy internalization</h3>
+      <p>The playbook guides trajectory regeneration and serves as privileged input during SFT; RL then removes it and uses dense step rewards to refine when to apply strategies and when to stop.</p></div>
+  </div>
+</section>
+
+<section id="results">
+  <p class="kicker">Results</p>
+  <h2>Main Results on Visual Coding</h2>
+  <p class="lead">Bowerbird raises the overall score of the base model from 57.7 to 78.2, achieving 81.6, 85.0, and 68.0 on static, interactive, and full-stack tasks. Among the listed open-source models, only Kimi-K3 scores higher overall, while Bowerbird achieves the highest interactive score. It also outperforms Gemini-3.7-Flash, Claude-Opus-4.8, and GPT-6-Luna overall, and exceeds Qwen3.8-Max by 3.5 points with about 5% of its parameters.</p>
+
+  <div class="board reveal" id="board">
+    <div class="board-head">
+      <h3>Scores of all evaluated models</h3>
+      <div class="tabs" role="tablist" aria-label="Metric">
+        <button type="button" role="tab" data-col="3" aria-selected="true">Overall</button>
+        <button type="button" role="tab" data-col="7" aria-selected="false">Static</button>
+        <button type="button" role="tab" data-col="10" aria-selected="false">Interactive</button>
+        <button type="button" role="tab" data-col="13" aria-selected="false">Full-stack</button>
+      </div>
+    </div>
+    <div class="legend"><span><i style="background:#8E9BB5"></i>Open-source</span><span><i style="background:#CDD3DD"></i>Closed-source</span><span><i style="background:var(--ours-light)"></i>Base model and outcome-based training (same base model)</span><span><i style="background:linear-gradient(90deg,var(--indigo),var(--ours))"></i>Bowerbird</span></div>
+    <div class="bars" id="bars"></div>
+    <p class="board-note">Bars are drawn from Table 1 on a 0–100 scale and sorted by the selected metric; task-type scores are averages over devices (static) or over visual and functional scores (interactive, full-stack).</p>
+  </div>
+
+  <details class="table-toggle">
+    <summary>Show the full table</summary>
+    <div class="table-wrap">
+    <table class="res">
+      <thead>
+        <tr><th rowspan="2">Model</th><th rowspan="2">Params</th><th rowspan="2">Harness</th><th rowspan="2">Overall</th>
+            <th colspan="4">STATIC WEBPAGE</th><th colspan="3">INTERACTIVE</th><th colspan="3">FULL-STACK</th></tr>
+        <tr><th>Desktop</th><th>Tablet</th><th>Mobile</th><th>Avg</th><th>VS</th><th>FS</th><th>Avg</th><th>VS</th><th>FS</th><th>Avg</th></tr>
+      </thead>
+      <tbody id="res-body">
+<tr class="grp"><td colspan="14">Open-Source Models</td></tr>
+<tr><td><span>Kimi-K3</span></td><td>2.8T</td><td>Claude Code</td><td>79.0</td><td>85.1</td><td>80.4</td><td>78.8</td><td>81.4</td><td>71.1</td><td>92.1</td><td>81.6</td><td>65.2</td><td>82.8</td><td>74.0</td></tr>
+<tr><td><span>GLM-5.3-Flash</span></td><td>320B</td><td>Claude Code</td><td>77.8</td><td>89.6</td><td>85.1</td><td>85.4</td><td>86.7</td><td>68.5</td><td>89.1</td><td>78.8</td><td>58.7</td><td>77.4</td><td>68.0</td></tr>
+<tr><td><span>DeepSeek-V4.1-Flash</span></td><td>552B</td><td>Claude Code</td><td>72.6</td><td>81.2</td><td>78.6</td><td>77.9</td><td>79.2</td><td>59.3</td><td>90.4</td><td>74.9</td><td>49.5</td><td>78.0</td><td>63.8</td></tr>
+<tr><td><span>DeepSeek-V4-Flash-Vision</span></td><td>305B</td><td>Claude Code</td><td>67.6</td><td>74.8</td><td>69.5</td><td>67.3</td><td>70.5</td><td>53.2</td><td>86.9</td><td>70.0</td><td>45.8</td><td>78.4</td><td>62.1</td></tr>
+<tr><td><span>MiniMax-M3</span></td><td>428B</td><td>Claude Code</td><td>59.0</td><td>58.8</td><td>51.6</td><td>51.8</td><td>54.1</td><td>47.9</td><td>83.4</td><td>65.7</td><td>42.4</td><td>72.4</td><td>57.4</td></tr>
+<tr><td><span>Kimi-K2.6</span></td><td>1T</td><td>Claude Code</td><td>54.8</td><td>57.3</td><td>52.7</td><td>50.8</td><td>53.6</td><td>40.1</td><td>81.2</td><td>60.6</td><td>36.2</td><td>64.2</td><td>50.2</td></tr>
+<tr><td><span>Qwen3.5-122B-A10B</span></td><td>122B</td><td>Claude Code</td><td>44.9</td><td>69.7</td><td>62.7</td><td>58.0</td><td>63.5</td><td>24.7</td><td>56.6</td><td>40.7</td><td>19.4</td><td>41.9</td><td>30.7</td></tr>
+<tr><td><span>Qwen3-VL-8B</span></td><td>8B</td><td>Claude Code</td><td>4.0</td><td>12.4</td><td>11.9</td><td>11.3</td><td>11.9</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td></tr>
+<tr class="grp"><td colspan="14">Closed-Source Models</td></tr>
+<tr><td><span>GPT-6-Astra</span></td><td>–</td><td>Codex</td><td>86.5</td><td>94.4</td><td>93.1</td><td>93.4</td><td>93.6</td><td>82.6</td><td>92.8</td><td>87.7</td><td>75.1</td><td>81.0</td><td>78.0</td></tr>
+<tr><td><span>Claude-Fable-5</span></td><td>–</td><td>Claude Code</td><td>82.3</td><td>89.6</td><td>86.7</td><td>86.1</td><td>87.4</td><td>78.1</td><td>88.3</td><td>83.2</td><td>69.0</td><td>83.6</td><td>76.3</td></tr>
+<tr><td><span>Claude-Opus-5</span></td><td>–</td><td>Claude Code</td><td>80.2</td><td>91.2</td><td>89.5</td><td>89.8</td><td>90.1</td><td>74.4</td><td>88.7</td><td>81.5</td><td>68.0</td><td>70.0</td><td>69.0</td></tr>
+<tr><td><span>Gemini-3.7-Flash</span></td><td>–</td><td>Gemini CLI</td><td>76.5</td><td>86.4</td><td>81.6</td><td>80.3</td><td>82.8</td><td>63.1</td><td>86.7</td><td>74.9</td><td>57.0</td><td>86.6</td><td>71.8</td></tr>
+<tr><td><span>Claude-Opus-4.8</span></td><td>–</td><td>Claude Code</td><td>76.1</td><td>82.0</td><td>74.1</td><td>70.9</td><td>75.7</td><td>67.9</td><td>91.1</td><td>79.5</td><td>60.6</td><td>85.7</td><td>73.1</td></tr>
+<tr><td><span>GPT-6-Luna</span></td><td>–</td><td>Codex</td><td>76.0</td><td>89.2</td><td>85.0</td><td>87.7</td><td>87.3</td><td>60.2</td><td>95.9</td><td>78.0</td><td>51.3</td><td>73.9</td><td>62.6</td></tr>
+<tr><td><span>Qwen3.8-Max</span></td><td>2.4T</td><td>Claude Code</td><td>74.7</td><td>77.6</td><td>71.4</td><td>69.7</td><td>72.9</td><td>62.2</td><td>91.2</td><td>76.7</td><td>60.3</td><td>88.4</td><td>74.3</td></tr>
+<tr><td><span>GPT-5.6-Sol</span></td><td>–</td><td>Codex</td><td>73.5</td><td>87.9</td><td>84.4</td><td>85.0</td><td>85.7</td><td>64.8</td><td>83.2</td><td>74.0</td><td>49.1</td><td>72.1</td><td>60.6</td></tr>
+<tr><td><span>Claude-Opus-4.6</span></td><td>–</td><td>Claude Code</td><td>57.6</td><td>60.4</td><td>54.7</td><td>54.6</td><td>56.6</td><td>44.5</td><td>75.2</td><td>59.8</td><td>41.9</td><td>71.1</td><td>56.5</td></tr>
+<tr><td><span>Gemini-3.1-Pro-Preview</span></td><td>–</td><td>Claude Code</td><td>28.8</td><td>47.7</td><td>40.5</td><td>41.1</td><td>43.1</td><td>21.4</td><td>37.8</td><td>29.6</td><td>10.3</td><td>17.0</td><td>13.6</td></tr>
+<tr><td><span>Doubao-Seed-2.0-Pro</span></td><td>–</td><td>Claude Code</td><td>21.5</td><td>40.7</td><td>34.7</td><td>31.2</td><td>35.5</td><td>18.5</td><td>33.5</td><td>26.0</td><td>3.5</td><td>2.5</td><td>3.0</td></tr>
+<tr class="grp"><td colspan="14">Our Models</td></tr>
+<tr><td><span>Our Base Model</span></td><td>124B</td><td>Claude Code</td><td>57.7</td><td>65.3</td><td>58.1</td><td>55.6</td><td>59.7</td><td>47.2</td><td>84.6</td><td>65.9</td><td>32.2</td><td>62.8</td><td>47.5</td></tr>
+<tr><td><span class="sub">+ Outcome-based training</span></td><td>124B</td><td>Claude Code</td><td>65.8</td><td>80.5</td><td>73.2</td><td>69.8</td><td>74.5</td><td>57.0</td><td>89.4</td><td>73.2</td><td>36.6</td><td>63.0</td><td>49.8</td></tr>
+<tr class="ours"><td><span>Bowerbird</span></td><td>124B</td><td>Claude Code</td><td><b>78.2</b><span class="gain">+12.4</span></td><td><b>86.7</b></td><td><b>81.7</b></td><td><b>76.5</b></td><td><b>81.6</b><span class="gain">+7.1</span></td><td><b>75.8</b></td><td><b>94.1</b></td><td><b>85.0</b><span class="gain">+11.8</span></td><td><b>58.9</b></td><td><b>77.1</b></td><td><b>68.0</b><span class="gain">+18.2</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <figure style="margin-top:8px"><figcaption><b class="lab">Table 1</b><b class="ttl">Main results on visual coding tasks.</b>
+    Bowerbird outperforms outcome-based training across static, interactive, and full-stack tasks, raising the overall score by 12.4 points; green values give these gains.
+    Params: total parameters (–: undisclosed). VS and FS: visual and functional scores.</figcaption></figure>
+  </details>
+
+  <figure class="frame reveal">
+    <img src="images/efficiency.png" alt="Gains over outcome-based training by task type and overall score versus number of training trajectories">
+    <figcaption><b class="lab">Figure 4</b><b class="ttl">Data efficiency and gains across task types.</b>
+    (a) Gains of Bowerbird and Bowerbird-SFT (after SFT) over outcome-based training by task type. (b) Overall score versus the number of training trajectories.
+    With only 1K trajectories, Bowerbird already surpasses the baseline trained on all 7.3K trajectories (68.8 vs. 65.8).</figcaption>
+  </figure>
+
+  <div class="frame reveal">
+    <div class="transfer">
+      <img src="images/general.png" alt="Radar chart of transfer and general multimodal benchmark scores" style="width:min(100%, 460px)">
+      <div>
+        <h3>Transfer and general capability</h3>
+        <p style="text-align:left">Change from the base model to Bowerbird on every benchmark in Figure 5.</p>
+        <div class="deltas">
+<div class="delta"><div class="bm">Design2Code</div><div class="v">95.1 <span>+1.6 vs. base model (93.5)</span></div></div>
+<div class="delta"><div class="bm">AndroidWorld</div><div class="v">84.1 <span>+16.9 vs. base model (67.2)</span></div></div>
+<div class="delta"><div class="bm">OmniDocBench</div><div class="v">92.2 <span>+0.8 vs. base model (91.4)</span></div></div>
+<div class="delta"><div class="bm">CharXiv-R</div><div class="v">84.0 <span>+2.7 vs. base model (81.3)</span></div></div>
+<div class="delta"><div class="bm">MMMU-Pro</div><div class="v">79.4 <span>+0.4 vs. base model (79.0)</span></div></div>
+<div class="delta"><div class="bm">MathVista</div><div class="v">89.9 <span>−0.1 vs. base model (90.0)</span></div></div>
+<div class="delta"><div class="bm">HLE</div><div class="v">28.1 <span>+8.2 vs. base model (19.9)</span></div></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b class="lab">Figure 5</b><b class="ttl">Transfer and general multimodal performance.</b>
+    Comparison of Bowerbird with its base model and open-source models on page reconstruction, mobile GUI control, document parsing, and multimodal reasoning benchmarks.</figcaption>
+  </div>
+</section>
+
+<section id="analysis">
+  <p class="kicker">Analysis</p>
+  <h2>Behavior and Case Analysis</h2>
+  <figure class="frame reveal">
+    <img src="images/behavior.png" alt="Strategy frequency, screenshot cycles, and tool calls per task for the base model, Bowerbird-SFT, and Bowerbird">
+    <figcaption><b class="lab">Figure 6</b><b class="ttl">Effects of training on strategy use and execution costs.</b>
+    We compare the base model, Bowerbird-SFT, and Bowerbird without playbook guidance at inference.
+    RL applies complete design inspection selectively while reducing repeated verification and tool calls.</figcaption>
+  </figure>
+  <figure class="frame reveal">
+    <img src="images/case42.png" alt="Step contributions of a 42-step successful trajectory">
+    <figcaption><b class="lab">Case 1</b><b class="ttl">Step-level credit inside a successful trajectory.</b>
+    The 42 coding and verification steps of a successful trajectory on a static product landing page with 24 checks in 6 files. Green steps have positive contributions and red regressions negative ones, which the recoveries (blue) cancel; stagnant steps (gray), edits on stale evidence (amber), and the premature task-list completion (purple) contribute nothing.</figcaption>
+  </figure>
+  <figure class="frame reveal">
+    <img src="images/qualitative.jpg" alt="Designs, failed pages, and successful reproductions for several tasks">
+    <figcaption><b class="lab">Case 2</b><b class="ttl">Typical failures in visual coding.</b>
+    Each row shows one task: the design, a run whose delivered page fails visibly (red box, magnified in the inset), and a run that reproduces the design.</figcaption>
+  </figure>
+</section>
+
+<section id="citation">
+  <p class="kicker">Citation</p>
+  <h2>BibTeX</h2>
+  <pre class="bib" id="bib"><button class="copy" type="button">Copy</button>@article{sun2026bowerbird,
+  title   = {Bowerbird: Evolving and Internalizing Behavioral Strategies for Long-Horizon Visual Coding},
+  author  = {Sun, Hai-Long and Wang, Chenglei and Chen, Jingdong and Peng, Han},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre>
+</section>
+</div>
+
+<footer><div class="wrap"><img src="static/images/bird.svg" alt="">Bowerbird © 2026 · Ant Group</div></footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-label="Enlarged figure"><img alt=""></div>
+
+<script src="static/js/main.js"></script>
+</body>
+</html>
