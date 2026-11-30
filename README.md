@@ -23,6 +23,5 @@ The page is static and needs no build step. It also opens directly from disk.
 
 ## Update
 
-- Paper link: replace the "Paper (Coming Soon)" placeholder in `index.html` with a link.
-- BibTeX: add the arXiv identifier once it is assigned.
+- Paper: arXiv 2611.37943 (the "Paper" button opens the PDF, "arXiv" the abstract page; the BibTeX cites the same identifier).
 - The score chart is drawn from the table in `index.html`, so editing the table updates the chart.
